@@ -1,0 +1,44 @@
+name: Build Vellum.app
+
+on:
+  push:
+    branches: [build-macos-app]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Compile (universal: Apple silicon + Intel)
+        run: swift build -c release --arch arm64 --arch x86_64
+
+      - name: Assemble Vellum.app
+        run: |
+          APP="build/Vellum.app"
+          BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Vellum"
+          rm -rf "$APP"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp "$BIN" "$APP/Contents/MacOS/Vellum"
+          cp Support/Info.plist "$APP/Contents/Info.plist"
+          if swift scripts/make-icon.swift build/AppIcon.iconset >/dev/null 2>&1 \
+             && iconutil -c icns build/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"; then
+            echo "icon ready"
+          else
+            echo "icon skipped"
+          fi
+          codesign --force --deep --sign - "$APP"
+          lipo -archs "$APP/Contents/MacOS/Vellum"
+          ditto -c -k --keepParent "$APP" Vellum.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vellum-app
+          path: Vellum.zip
+          if-no-files-found: error
