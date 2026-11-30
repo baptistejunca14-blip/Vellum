@@ -7,7 +7,6 @@ struct EditorView: View {
 
     @State private var editor = EditorState()
     @Environment(\.undoManager) private var undoManager
-    @FocusState private var searchFocused: Bool
     @State private var columns: NavigationSplitViewVisibility = .all
     @AppStorage(Prefs.showPalette) private var showPalette = true
     @AppStorage(Prefs.canvas) private var canvas: CanvasStyle = .studio
@@ -75,12 +74,10 @@ struct EditorView: View {
         .navigationSubtitle("Page \(editor.currentPageIndex + 1) of \(document.pdf.pageCount)")
         .toolbar { EditorToolbar(editor: editor, fileURL: fileURL) }
         .searchable(text: $editor.searchText, placement: .toolbar, prompt: "Search document")
-        .searchFocused($searchFocused)
         .onSubmit(of: .search) { editor.runSearch() }
         .onChange(of: editor.searchText) { _, text in
             if text.isEmpty { editor.clearSearch() }
         }
-        .onChange(of: editor.searchFocusToken) { _, _ in searchFocused = true }
         .sheet(item: $editor.activeSheet) { sheet in
             SheetRouter(sheet: sheet, editor: editor, document: document)
         }

@@ -72,6 +72,7 @@ extension EditorState {
     // MARK: OCR
 
     /// Recognises text on the given pages and replaces them with searchable versions.
+    @MainActor
     func runOCR(pages: [Int], accurate: Bool, skipPagesWithText: Bool, progress: @escaping (Double) -> Void) async -> Int {
         guard let pdf else { return 0 }
         var replacements: [(Int, PDFPage)] = []
@@ -210,6 +211,7 @@ extension EditorState {
         }
     }
 
+    @MainActor
     func ask(_ task: AITask, scope: AIScope, prompt: String) async {
         withAnimation(Motion.spring) {
             chat.append(ChatMessage(role: .user, text: prompt))

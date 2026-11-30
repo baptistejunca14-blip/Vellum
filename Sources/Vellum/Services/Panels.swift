@@ -2,7 +2,6 @@ import AppKit
 import UniformTypeIdentifiers
 
 /// Thin wrappers around the standard open and save panels.
-@MainActor
 enum Panels {
     static func open(types: [UTType], multiple: Bool, message: String? = nil) -> [URL] {
         let panel = NSOpenPanel()

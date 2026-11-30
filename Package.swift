@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Vellum",
-    platforms: [.macOS("15.0")],
+    platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
             name: "Vellum",

@@ -221,7 +221,7 @@ struct OCRSheet: View {
     private func run() {
         let pages = allPages ? Array(0..<editor.pageCount) : [editor.currentPageIndex]
         progress = 0
-        Task {
+        Task { @MainActor in
             let count = await editor.runOCR(pages: pages, accurate: accurate, skipPagesWithText: skipText) { value in
                 Task { @MainActor in progress = value }
             }

@@ -2,7 +2,7 @@
 name: Vellum
 options:
   deploymentTarget:
-    macOS: "15.0"
+    macOS: "14.0"
 targets:
   Vellum:
     type: application
@@ -15,6 +15,6 @@ targets:
         INFOPLIST_FILE: Support/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         SWIFT_VERSION: "5.0"
-        MACOSX_DEPLOYMENT_TARGET: "15.0"
+        MACOSX_DEPLOYMENT_TARGET: "14.0"
         CODE_SIGN_IDENTITY: "-"
         ENABLE_HARDENED_RUNTIME: NO

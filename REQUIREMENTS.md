@@ -9,7 +9,7 @@ A native macOS PDF studio for reading, editing, annotating, converting, signing 
 | Area | Requirement |
 |---|---|
 | **Purpose** | One app that covers the full life of a PDF: read, mark up, edit, organise pages, convert, recognise text, fill and build forms, sign, protect, check and share. |
-| **Platforms** | macOS 15 Sequoia or later on Apple silicon and Intel. Apple Intelligence features need macOS 26 or later on a supported Mac. |
+| **Platforms** | macOS 14 Sonoma or later on Apple silicon and Intel. Apple Intelligence features need macOS 26 or later on a supported Mac. |
 | **File formats: open** | PDF 1.0–2.0, including encrypted PDFs. |
 | **File formats: import → PDF** | PNG, JPEG, HEIC, TIFF, GIF, BMP, DOCX, RTF, RTFD, HTML, TXT. |
 | **File formats: export** | PDF, DOCX, RTF, TXT, HTML, CSV (for XLSX/Numbers), PNG, JPEG, TIFF. |

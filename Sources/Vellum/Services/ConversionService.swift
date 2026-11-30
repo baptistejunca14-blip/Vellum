@@ -74,7 +74,6 @@ enum ConversionService {
     // MARK: Import → PDF
 
     /// Opens a file picker, converts images and documents into one PDF and opens it.
-    @MainActor
     static func createPDFFromFiles() {
         let urls = Panels.open(types: [.pdf, .image, .plainText, .rtf, .rtfd, .html, .docx],
                                multiple: true,

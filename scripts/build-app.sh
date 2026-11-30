@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Vellum.app from the Swift package. Requires Xcode 16+ (macOS 15 SDK) on a Mac.
+# Builds Vellum.app from the Swift package. Requires Xcode 15.3+ (macOS 14 SDK) on a Mac.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

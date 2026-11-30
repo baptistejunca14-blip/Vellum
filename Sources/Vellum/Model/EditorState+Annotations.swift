@@ -2,9 +2,9 @@ import SwiftUI
 import PDFKit
 
 extension EditorState {
-    nonisolated static let redactionMarker = "Vellum · Pending redaction"
+    static let redactionMarker = "Vellum · Pending redaction"
 
-    nonisolated static func isRedaction(_ annotation: PDFAnnotation) -> Bool {
+    static func isRedaction(_ annotation: PDFAnnotation) -> Bool {
         annotation.contents == redactionMarker
     }
 

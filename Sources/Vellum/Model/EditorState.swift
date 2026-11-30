@@ -1,9 +1,9 @@
 import SwiftUI
+import AppKit
 import PDFKit
 import Observation
 
 /// Per-window editing state: the active tool, view settings, selection, search and assistant.
-@MainActor
 @Observable
 final class EditorState {
     // Tools
@@ -27,7 +27,6 @@ final class EditorState {
     var searchText = ""
     var searchResults: [PDFSelection] = []
     var searchIndex = 0
-    var searchFocusToken = 0
 
     // Selection and presentation
     var selectedAnnotation: PDFAnnotation?
@@ -111,7 +110,15 @@ final class EditorState {
 
     // MARK: Search
 
-    func focusSearch() { searchFocusToken += 1 }
+    /// Puts the cursor in the toolbar search field (works on macOS 14, where SwiftUI has no API for it).
+    func focusSearch() {
+        guard let window = pdfView?.window ?? NSApp.keyWindow, let items = window.toolbar?.items else { return }
+        for case let item as NSSearchToolbarItem in items {
+            window.makeFirstResponder(item.searchField)
+            item.beginSearchInteraction()
+            return
+        }
+    }
 
     func runSearch() {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)

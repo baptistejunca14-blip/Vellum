@@ -6,7 +6,7 @@ See **[REQUIREMENTS.md](REQUIREMENTS.md)** for the full specification and the fe
 
 ## Build and run
 
-You need a Mac with **macOS 15 or later** and **Xcode 16 or later**.
+You need a Mac with **macOS 14 Sonoma or later** and **Xcode 15.3 or later**.
 
 ```bash
 cd Vellum
