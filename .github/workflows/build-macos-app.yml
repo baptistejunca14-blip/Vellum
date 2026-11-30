@@ -16,7 +16,7 @@ jobs:
           xcodebuild -version
           swift --version
 
-      - name: Compile (universal: Apple silicon + Intel)
+      - name: "Compile (universal, Apple silicon and Intel)"
         run: swift build -c release --arch arm64 --arch x86_64
 
       - name: Assemble Vellum.app
