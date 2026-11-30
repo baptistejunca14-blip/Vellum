@@ -1,0 +1,20 @@
+# Optional: generate an Xcode project with XcodeGen (brew install xcodegen && xcodegen)
+name: Vellum
+options:
+  deploymentTarget:
+    macOS: "15.0"
+targets:
+  Vellum:
+    type: application
+    platform: macOS
+    sources:
+      - Sources/Vellum
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: studio.vellum.app
+        INFOPLIST_FILE: Support/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: "5.0"
+        MACOSX_DEPLOYMENT_TARGET: "15.0"
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_HARDENED_RUNTIME: NO
