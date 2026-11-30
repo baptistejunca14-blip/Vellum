@@ -21,13 +21,24 @@ struct SecuritySettings: Equatable {
         // Permissions only mean something with an owner password; generate one if none was given.
         options[.ownerPasswordOption] = ownerPassword.isEmpty ? UUID().uuidString : ownerPassword
 
-        var permissions: PDFAccessPermissions = [.allowsContentAccessibility]
-        if allowPrinting { permissions.formUnion([.allowsLowQualityPrinting, .allowsHighQualityPrinting]) }
-        if allowCopying { permissions.insert(.allowsContentCopying) }
+        // PDFAccessPermissions bit values, spelled out because newer SDKs don't import
+        // the type as an OptionSet.
+        let lowQualityPrinting = 1 << 0
+        let highQualityPrinting = 1 << 1
+        let documentChanges = 1 << 2
+        let documentAssembly = 1 << 3
+        let contentCopying = 1 << 4
+        let contentAccessibility = 1 << 5
+        let commenting = 1 << 6
+        let formFieldEntry = 1 << 7
+
+        var permissions = contentAccessibility
+        if allowPrinting { permissions |= lowQualityPrinting | highQualityPrinting }
+        if allowCopying { permissions |= contentCopying }
         if allowEditing {
-            permissions.formUnion([.allowsDocumentChanges, .allowsDocumentAssembly, .allowsCommenting, .allowsFormFieldEntry])
+            permissions |= documentChanges | documentAssembly | commenting | formFieldEntry
         }
-        options[.accessPermissionsOption] = NSNumber(value: permissions.rawValue)
+        options[.accessPermissionsOption] = NSNumber(value: permissions)
         return options
     }
 }
