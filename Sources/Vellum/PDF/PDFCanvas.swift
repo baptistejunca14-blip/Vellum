@@ -56,6 +56,10 @@ struct PDFCanvas: NSViewRepresentable {
             let index = min(editor.currentPageIndex, max(0, document.pdf.pageCount - 1))
             view.document = document.pdf
             if let page = document.pdf.page(at: index) { view.go(to: page) }
+            if editor.currentPageIndex != index {
+                // Deferred: SwiftUI must not see state mutated during a view update.
+                Task { @MainActor [editor] in editor.currentPageIndex = index }
+            }
         }
         if view.displayMode != displayMode { view.displayMode = displayMode }
         if view.displaysAsBook != displaysAsBook { view.displaysAsBook = displaysAsBook }

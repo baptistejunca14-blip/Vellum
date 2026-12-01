@@ -65,6 +65,15 @@ final class EditorState {
         document.apply(name, undoManager: undoManager, change)
         if let page { pdfView?.annotationsChanged(on: page) }
         pdfView?.layoutDocumentView()
+        clampCurrentPage()
+    }
+
+    /// Keeps the current page valid after pages are removed (delete, undo of an insert…).
+    /// Without this the header showed "Page 2 of 1" and page actions silently did nothing.
+    func clampCurrentPage() {
+        guard let pdf else { return }
+        let last = max(0, pdf.pageCount - 1)
+        if currentPageIndex > last { goToPage(last) }
     }
 
     func choose(_ tool: Tool) {

@@ -136,7 +136,14 @@ extension EditorState {
         case .stamp:
             let a = PDFAnnotation(bounds: rect, forType: .freeText, withProperties: nil)
             a.contents = stamp.label
-            a.font = NSFont.systemFont(ofSize: max(11, rect.height * 0.42), weight: .heavy)
+            // Size the label from the height, then shrink it until it fits the width, so a
+            // wide word like "APPROVED" never wraps mid-word in a narrow stamp.
+            var stampSize = max(11, rect.height * 0.42)
+            let measured = (stamp.label as NSString)
+                .size(withAttributes: [.font: NSFont.systemFont(ofSize: stampSize, weight: .heavy)]).width
+            let available = max(1, rect.width - 16)
+            if measured > available { stampSize = max(6, stampSize * available / measured) }
+            a.font = NSFont.systemFont(ofSize: stampSize, weight: .heavy)
             a.fontColor = stamp.nsColor
             a.color = stamp.nsColor.withAlphaComponent(0.08)
             a.border = border(2.5)
