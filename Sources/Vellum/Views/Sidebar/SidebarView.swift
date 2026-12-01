@@ -17,7 +17,11 @@ struct SidebarView: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
 
-            ZStack {
+            // Switching tabs must not animate: fading a `List` in or out while it is being
+            // laid out makes NSTableView throw on macOS 14 (automatic row heights), which
+            // crashed the app. `.id` gives each tab a fresh view, and the transaction
+            // keeps the swap instantaneous.
+            Group {
                 switch editor.sidebarMode {
                 case .thumbnails: ThumbnailList(editor: editor, document: document)
                 case .outline: OutlineList(editor: editor, document: document)
@@ -25,9 +29,11 @@ struct SidebarView: View {
                 case .search: SearchResultsList(editor: editor)
                 }
             }
-            .transition(.opacity)
-            .animation(Motion.gentle, value: editor.sidebarMode)
+            .id(editor.sidebarMode)
+            .transaction { $0.animation = nil }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 

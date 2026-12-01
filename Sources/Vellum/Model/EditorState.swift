@@ -129,8 +129,9 @@ final class EditorState {
         withAnimation(Motion.spring) {
             searchResults = results
             searchIndex = 0
-            sidebarMode = .search
         }
+        // Not animated: swapping the sidebar's List inside an animation crashes on macOS 14.
+        sidebarMode = .search
         pdfView?.highlightedSelections = results
         if let first = results.first {
             reveal(first)
