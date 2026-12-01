@@ -1,0 +1,16 @@
+name: Build check
+
+on:
+  push:
+    branches: ['fix/**', 'feat/**']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - name: Compile
+        shell: bash
+        run: swift build -c release 2>&1 | tail -n 200

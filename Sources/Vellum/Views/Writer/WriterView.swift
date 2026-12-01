@@ -89,12 +89,12 @@ final class WriterController {
 
     func toggleBold() {
         let on = !isBold
-        modifyFont { [fm] in on ? NSFontManager.shared.convert($0, toHaveTrait: .boldFontMask) : NSFontManager.shared.convert($0, toNotHaveTrait: .boldFontMask) }
+        modifyFont { on ? NSFontManager.shared.convert($0, toHaveTrait: .boldFontMask) : NSFontManager.shared.convert($0, toNotHaveTrait: .boldFontMask) }
     }
 
     func toggleItalic() {
         let on = !isItalic
-        modifyFont { [fm] in on ? NSFontManager.shared.convert($0, toHaveTrait: .italicFontMask) : NSFontManager.shared.convert($0, toNotHaveTrait: .italicFontMask) }
+        modifyFont { on ? NSFontManager.shared.convert($0, toHaveTrait: .italicFontMask) : NSFontManager.shared.convert($0, toNotHaveTrait: .italicFontMask) }
     }
 
     func toggleUnderline() {
