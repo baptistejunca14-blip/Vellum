@@ -15,6 +15,8 @@ struct EditorView: View {
         Group {
             if document.pdf.isLocked {
                 UnlockView(document: document)
+            } else if document.draft != nil {
+                WriterView(document: document, undoManager: undoManager)
             } else {
                 workspace
             }
@@ -126,9 +128,12 @@ struct EditorToolbar: ToolbarContent {
             } label: {
                 Text("\(Int((editor.scale * 100).rounded()))%")
                     .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .animation(Motion.quick, value: editor.scale)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(minWidth: 44, alignment: .trailing)
             }
+            .menuIndicator(.visible)
+            .fixedSize()
             .help("Zoom")
         }
 
