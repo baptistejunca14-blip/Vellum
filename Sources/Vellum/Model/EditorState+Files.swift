@@ -72,23 +72,33 @@ extension EditorState {
     // MARK: OCR
 
     /// Recognises text on the given pages and replaces them with searchable versions.
+    /// Returns how many pages were made searchable and how many could not be read.
     @MainActor
-    func runOCR(pages: [Int], accurate: Bool, skipPagesWithText: Bool, progress: @escaping (Double) -> Void) async -> Int {
-        guard let pdf else { return 0 }
+    func runOCR(pages: [Int], accurate: Bool, skipPagesWithText: Bool, progress: @escaping (Double) -> Void) async -> (done: Int, failed: Int) {
+        guard let pdf else { return (0, 0) }
         var replacements: [(Int, PDFPage)] = []
+        var failed = 0
         for (step, index) in pages.enumerated() {
             defer { progress(Double(step + 1) / Double(max(pages.count, 1))) }
             guard let page = pdf.page(at: index) else { continue }
-            if skipPagesWithText,
-               (page.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).count > 24 { continue }
-            guard let image = PageRenderer.cgImage(for: page, scale: 3) else { continue }
-            let lines = (try? await OCRService.recognize(image, accurate: accurate)) ?? []
-            guard !lines.isEmpty,
-                  let searchable = OCRService.searchablePage(image: image, lines: lines, size: PageRenderer.displaySize(of: page))
-            else { continue }
+            if skipPagesWithText, OCRService.hasTextLayer(page) { continue }
+            guard let image = PageRenderer.cgImage(for: page, scale: 3) else { failed += 1; continue }
+            let lines: [OCRLine]
+            do {
+                lines = try await OCRService.recognize(image, accurate: accurate)
+            } catch {
+                failed += 1
+                continue
+            }
+            // A blank page legitimately has no text; only a build failure counts as one.
+            guard !lines.isEmpty else { continue }
+            guard let searchable = OCRService.searchablePage(image: image, lines: lines, size: PageRenderer.displaySize(of: page)) else {
+                failed += 1
+                continue
+            }
             replacements.append((index, searchable))
         }
-        guard !replacements.isEmpty else { return 0 }
+        guard !replacements.isEmpty else { return (0, failed) }
         perform("Recognise Text") { doc in
             for (index, newPage) in replacements {
                 guard let old = doc.page(at: index) else { continue }
@@ -96,7 +106,7 @@ extension EditorState {
                 PageRenderer.replace(index: index, in: doc, with: newPage, moving: keep, from: old)
             }
         }
-        return replacements.count
+        return (replacements.count, failed)
     }
 
     // MARK: Export and compression
@@ -131,7 +141,11 @@ extension EditorState {
 
     /// Writes a compressed copy and returns (before, after) sizes in bytes.
     func compress(_ level: CompressionLevel, flattenAnnotations: Bool) -> (Int, Int)? {
-        guard let pdf, let original = pdf.dataRepresentation() else { return nil }
+        guard let pdf, let reserialized = pdf.dataRepresentation() else { return nil }
+        // PDFKit rewrites files and often makes well-optimised ones bigger, so "before" must be
+        // the real file on disk (only valid while the document has no unsaved edits).
+        let onDisk: Data? = (document?.revision ?? 0) == 0 ? fileURL.flatMap { try? Data(contentsOf: $0) } : nil
+        let original = onDisk ?? reserialized
         guard let url = Panels.save(name: "\(baseName) (compressed).pdf", types: [.pdf]) else { return nil }
         var options: [PDFDocumentWriteOption: Any] = [:]
         if flattenAnnotations { options[.burnInAnnotationsOption] = true }
@@ -152,6 +166,10 @@ extension EditorState {
                 out.insert(raster, at: out.pageCount)
             }
             output = out.dataRepresentation()
+        }
+        // Never hand back a "compressed" copy that is bigger than what we started with.
+        if level != .strong, !flattenAnnotations, let current = output, current.count >= original.count, let onDisk {
+            output = onDisk
         }
         guard let output, (try? output.write(to: url)) != nil else { return nil }
         return (original.count, output.count)

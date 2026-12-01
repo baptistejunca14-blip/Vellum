@@ -174,6 +174,7 @@ struct OCRSheet: View {
     @State private var skipText = true
     @State private var progress: Double?
     @State private var done: Int?
+    @State private var failed = 0
 
     var body: some View {
         SheetScaffold(symbol: "text.viewfinder", title: "Recognise Text",
@@ -205,9 +206,9 @@ struct OCRSheet: View {
                         .tint(.purple)
                         .animation(Motion.gentle, value: progress)
                     if let done {
-                        Label(done == 0 ? "No pages needed recognition." : "Made \(done) page(s) searchable.",
-                              systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                        Label(ocrSummary(done: done, failed: failed),
+                              systemImage: failed > 0 && done == 0 ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                            .foregroundStyle(failed > 0 && done == 0 ? Color.orange : Color.green)
                             .transition(.scale.combined(with: .opacity))
                     } else {
                         Text("Reading pages…").font(.caption).foregroundStyle(.secondary)
@@ -218,16 +219,25 @@ struct OCRSheet: View {
         .frame(width: 480)
     }
 
+    private func ocrSummary(done: Int, failed: Int) -> String {
+        var parts: [String] = []
+        if done > 0 { parts.append("Made \(done) page(s) searchable.") }
+        if failed > 0 { parts.append("Couldn’t read \(failed) page(s).") }
+        if parts.isEmpty { parts.append("No pages needed recognition.") }
+        return parts.joined(separator: " ")
+    }
+
     private func run() {
         let pages = allPages ? Array(0..<editor.pageCount) : [editor.currentPageIndex]
         progress = 0
         Task { @MainActor in
-            let count = await editor.runOCR(pages: pages, accurate: accurate, skipPagesWithText: skipText) { value in
+            let result = await editor.runOCR(pages: pages, accurate: accurate, skipPagesWithText: skipText) { value in
                 Task { @MainActor in progress = value }
             }
             withAnimation(Motion.bouncy) {
                 progress = 1
-                done = count
+                failed = result.failed
+                done = result.done
             }
         }
     }
