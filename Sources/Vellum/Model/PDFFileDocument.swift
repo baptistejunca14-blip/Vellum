@@ -21,13 +21,17 @@ struct SecuritySettings: Equatable {
         // Permissions only mean something with an owner password; generate one if none was given.
         options[.ownerPasswordOption] = ownerPassword.isEmpty ? UUID().uuidString : ownerPassword
 
-        var permissions: PDFAccessPermissions = [.allowsContentAccessibility]
-        if allowPrinting { permissions.formUnion([.allowsLowQualityPrinting, .allowsHighQualityPrinting]) }
-        if allowCopying { permissions.insert(.allowsContentCopying) }
-        if allowEditing {
-            permissions.formUnion([.allowsDocumentChanges, .allowsDocumentAssembly, .allowsCommenting, .allowsFormFieldEntry])
+        // PDFAccessPermissions is imported as a plain enum of bit flags, so combine the raw values.
+        func bits(_ flags: [PDFAccessPermissions]) -> UInt {
+            flags.reduce(0) { $0 | UInt($1.rawValue) }
         }
-        options[.accessPermissionsOption] = NSNumber(value: permissions.rawValue)
+        var permissions = bits([.allowsContentAccessibility])
+        if allowPrinting { permissions |= bits([.allowsLowQualityPrinting, .allowsHighQualityPrinting]) }
+        if allowCopying { permissions |= bits([.allowsContentCopying]) }
+        if allowEditing {
+            permissions |= bits([.allowsDocumentChanges, .allowsDocumentAssembly, .allowsCommenting, .allowsFormFieldEntry])
+        }
+        options[.accessPermissionsOption] = NSNumber(value: permissions)
         return options
     }
 }
