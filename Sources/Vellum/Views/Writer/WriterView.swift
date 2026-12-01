@@ -235,12 +235,12 @@ struct WriterTextView: NSViewRepresentable {
 
         let text = NSTextView(frame: NSRect(x: 0, y: 0, width: 612, height: 792))
         text.minSize = NSSize(width: 0, height: 792)
-        text.maxSize = NSSize(width: .greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+        text.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         text.isVerticallyResizable = true
         text.isHorizontallyResizable = false
         text.autoresizingMask = [.width]
         text.textContainer?.widthTracksTextView = true
-        text.textContainer?.containerSize = NSSize(width: 492, height: .greatestFiniteMagnitude)
+        text.textContainer?.containerSize = NSSize(width: 492, height: CGFloat.greatestFiniteMagnitude)
         // Same margins as the PDF typesetting, so what you see is how the pages will break.
         text.textContainerInset = NSSize(width: 60, height: 54)
         text.textContainer?.lineFragmentPadding = 0
