@@ -162,6 +162,7 @@ private struct OutlineList: View {
             if nodes.isEmpty {
                 ContentUnavailableView("No Bookmarks", systemImage: "bookmark",
                                        description: Text("Press ⌘D to bookmark the current page."))
+                    .frame(maxHeight: .infinity)
             } else {
                 List(nodes, children: \.children) { node in
                     Button {

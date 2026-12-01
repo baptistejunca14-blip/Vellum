@@ -1,5 +1,6 @@
 import SwiftUI
 import PDFKit
+import AppKit
 import UniformTypeIdentifiers
 
 /// Password and permission settings applied every time the document is written.
@@ -48,12 +49,44 @@ final class PDFFileDocument: ReferenceFileDocument {
     @Published private(set) var revision = 0
     @Published private(set) var security = SecuritySettings()
 
+    /// Rich text being typed in a brand-new document. While this is non-nil the window shows the
+    /// writer; it is turned into real PDF pages on save or when the user taps "Finish Writing".
+    @Published var draft: NSAttributedString?
+
+    static let defaultWritingFont = NSFont(name: "Helvetica", size: 12) ?? NSFont.systemFont(ofSize: 12)
+
     init() {
+        pdf = Self.blankPDF()
+        draft = NSAttributedString(string: "", attributes: [
+            .font: Self.defaultWritingFont,
+            .foregroundColor: NSColor.black,
+        ])
+    }
+
+    static func blankPDF() -> PDFDocument {
         let doc = PDFDocument()
         let page = PDFPage()
         page.setBounds(CGRect(x: 0, y: 0, width: 612, height: 792), for: .mediaBox)
         doc.insert(page, at: 0)
-        pdf = doc
+        return doc
+    }
+
+    /// Typeset the draft onto US Letter pages.
+    private func typesetDraft() -> PDFDocument {
+        guard let draft, draft.length > 0,
+              let data = ConversionService.pdfData(from: draft),
+              let doc = PDFDocument(data: data), doc.pageCount > 0 else {
+            return Self.blankPDF()
+        }
+        return doc
+    }
+
+    /// Converts the typed text into PDF pages so it can be annotated, reordered and so on.
+    func finishWriting(undoManager: UndoManager?) {
+        guard draft != nil else { return }
+        let typeset = typesetDraft()
+        draft = nil
+        replaceContents(with: typeset, actionName: "Finish Writing", undoManager: undoManager)
     }
 
     init(configuration: ReadConfiguration) throws {
@@ -65,6 +98,10 @@ final class PDFFileDocument: ReferenceFileDocument {
     }
 
     func snapshot(contentType: UTType) throws -> Data {
+        if draft != nil {
+            guard let data = typesetDraft().dataRepresentation() else { throw CocoaError(.fileWriteUnknown) }
+            return data
+        }
         let options = security.writeOptions
         let data = options.isEmpty ? pdf.dataRepresentation() : pdf.dataRepresentation(options: options)
         guard let data else { throw CocoaError(.fileWriteUnknown) }

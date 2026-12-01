@@ -35,6 +35,41 @@ enum OCRService {
         }
     }
 
+    /// True when the page itself draws text (a real text layer, including an invisible OCR one).
+    /// `PDFPage.string` can't be used for this: on macOS 13+ PDFKit recognises text in image-only
+    /// scans on its own, so a pure scan looks like it "already has text".
+    static func hasTextLayer(_ page: PDFPage) -> Bool {
+        guard let pageRef = page.pageRef else { return false }
+
+        // Fonts in the page resources mean the page was built with text.
+        if let dictionary = pageRef.dictionary {
+            var resources: CGPDFDictionaryRef?
+            if CGPDFDictionaryGetDictionary(dictionary, "Resources", &resources), let resources {
+                var fonts: CGPDFDictionaryRef?
+                if CGPDFDictionaryGetDictionary(resources, "Font", &fonts), let fonts, CGPDFDictionaryGetCount(fonts) > 0 {
+                    return true
+                }
+            }
+        }
+
+        // Otherwise look for text-showing operators in the page content.
+        guard let table = CGPDFOperatorTableCreate() else { return false }
+        defer { CGPDFOperatorTableRelease(table) }
+        let found: CGPDFOperatorCallback = { _, info in
+            info?.assumingMemoryBound(to: Bool.self).pointee = true
+        }
+        for name in ["Tj", "TJ", "'", "\""] { CGPDFOperatorTableSetCallback(table, name, found) }
+        var hasText = false
+        withUnsafeMutablePointer(to: &hasText) { pointer in
+            let stream = CGPDFContentStreamCreateWithPage(pageRef)
+            let scanner = CGPDFScannerCreate(stream, table, pointer)
+            CGPDFScannerScan(scanner)
+            CGPDFScannerRelease(scanner)
+            CGPDFContentStreamRelease(stream)
+        }
+        return hasText
+    }
+
     /// Draws the scan, then lays invisible text exactly over each recognised line,
     /// so the page looks unchanged but can be searched, selected and copied.
     static func searchablePage(image: CGImage, lines: [OCRLine], size: CGSize) -> PDFPage? {
